@@ -50,6 +50,12 @@ local c_cpp = [[
 `<leader>h` switch header/source
 `<leader>H` header/source side by side
 
+## CMake (cmake-tools)
+`:CMakeGenerate` configure into `build/`, link
+`compile_commands.json` into the cwd
+saving `CMakeLists.txt` reconfigures
+`.nvim.lua`: `vim.g.cmake_build_dir = '<dir>'` other build folder
+
 ## Project files
 `compile_commands.json` navigation
 (CMake: `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`)
