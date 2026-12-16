@@ -70,13 +70,27 @@ Manual steps in Opensky:
 1. Open Settings → Connection → OpenAI-compatible API.
    Enter the base URL, a model ID with image and tool-call support, and the key.
    Opensky stores the key encrypted with Electron `safeStorage`.
-2. Leave **Start at login** off, **automatic updates** off, and review mode on **all**.
+2. Leave **Start at login** and **automatic updates** off.
+   In Settings → Preferences → **Action approval**, keep **Ask for every action** or use **Ask for clicks only**.
+   It resets to every action when the connection changes.
 3. Click **Refresh**. Check for **Whisper ready**.
 4. Quit Opensky from the tray. This also stops Whisper.
 
 Check that Whisper listens on loopback only. While it runs, `ss -ltn | grep 8178` must show `127.0.0.1:8178`.
 
 Update Opensky by hand after a look at the release diff.
+`setup.sh` keeps the symlink `~/.local/opt/opensky/Opensky.AppImage` on the pinned file.
+The launcher, the `.desktop` file and the stop shortcut use only this symlink. Older AppImages stay in place.
+
+Window focus: Opensky hides its bar for a screenshot and shows it again.
+Pop!_OS X11 then gives the bar focus, and Opensky pauses with "Paused · You took control".
+`setup.sh` sets `focus-new-windows` to `'strict'` to prevent this.
+Undo it with `gsettings set org.gnome.desktop.wm.preferences focus-new-windows 'smart'` (the GNOME default).
+
+Known limits:
+
+- Opensky on Linux has no F1–F12 keys. "Close the window" can fail when the model picks Alt+F4.
+- On pages with live content (counters, video), an approved click can stop with "The target changed". Ask again.
 
 ## Font (optional)
 

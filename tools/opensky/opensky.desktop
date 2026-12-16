@@ -5,3 +5,5 @@ Comment=Desktop agent with local Whisper
 Exec=opensky-launch
 Terminal=false
 Categories=Utility;
+Icon=opensky
+StartupWMClass=Opensky

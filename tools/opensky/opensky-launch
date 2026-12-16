@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ~/.local/bin/opensky-launch
-APP="$HOME/.local/opt/opensky/Opensky-0.7.0-linux-x64.AppImage"
+APP="$HOME/.local/opt/opensky/Opensky.AppImage"
 
 # Second launch while Opensky runs: forward to the open instance (shows the bar).
 exec 9>"$XDG_RUNTIME_DIR/opensky-launch.lock"

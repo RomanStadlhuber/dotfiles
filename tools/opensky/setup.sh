@@ -5,21 +5,27 @@
 #
 # What it does:
 #   1. downloads the Opensky AppImage and checks a pinned SHA-256
-#   2. installs it to ~/.local/opt/opensky/
-#   3. checks that xdotool is installed
-#   4. clones monstarx-studio and builds the local Whisper helper (CPU)
-#   5. installs the launcher, the systemd user unit and the .desktop file
-#   6. adds two GNOME shortcuts (start and stop)
+#   2. installs it to ~/.local/opt/opensky/ and points the stable symlink
+#      Opensky.AppImage at it (older AppImages stay in place)
+#   3. installs the app icon from the AppImage
+#   4. checks that xdotool is installed
+#   5. clones monstarx-studio and builds the local Whisper helper (CPU)
+#   6. installs the launcher, the systemd user unit and the .desktop file
+#   7. adds two GNOME shortcuts (start and stop)
+#   8. sets the GNOME window focus mode to 'strict'
 #
 set -euo pipefail
 
-VERSION=0.7.0
+VERSION=0.8.0
 APPIMAGE=Opensky-${VERSION}-linux-x64.AppImage
 URL=https://github.com/saadkamal/opensky/releases/download/v${VERSION}/${APPIMAGE}
-SHA256=c256ddfea8c42f6ec11ce553a9e5508a70a639fad6c58afbd55003fdaf0cd949
+SHA256=c292822ecb52a6735424a3a4736fac6b08e129dab80b876294dc4ed9e7403c78
 
 OPT=$HOME/.local/opt
 APP_DIR=$OPT/opensky
+APP_LINK=$APP_DIR/Opensky.AppImage
+ICON_REL=usr/share/icons/hicolor/1024x1024/apps/opensky.png
+ICON_DIR=$HOME/.local/share/icons/hicolor/1024x1024/apps
 MONSTARX_DIR=$OPT/monstarx-studio
 BIN_DIR=$HOME/.local/bin
 UNIT_DIR=$HOME/.config/systemd/user
@@ -46,6 +52,7 @@ install_appimage() {
     mkdir -p "$APP_DIR"
     if [ -f "$APP_DIR/$APPIMAGE" ] && check_sha "$APP_DIR/$APPIMAGE"; then
         echo "AppImage already installed."
+        ln -sfn "$APPIMAGE" "$APP_LINK"
         return
     fi
     TMP=$(mktemp -d)
@@ -56,7 +63,28 @@ install_appimage() {
         return 1
     fi
     install -m 755 "$tmp/$APPIMAGE" "$APP_DIR/$APPIMAGE"
+    ln -sfn "$APPIMAGE" "$APP_LINK"
     echo "AppImage installed."
+}
+
+install_icon() {
+    local dir
+    dir=$(mktemp -d)
+    (cd "$dir" && "$APP_DIR/$APPIMAGE" --appimage-extract "$ICON_REL" >/dev/null)
+    mkdir -p "$ICON_DIR"
+    install -m 644 "$dir/squashfs-root/$ICON_REL" "$ICON_DIR/opensky.png"
+    rm -rf "$dir"
+    echo "Icon installed."
+}
+
+set_focus_mode() {
+    command -v gsettings >/dev/null || return 0
+    local key='org.gnome.desktop.wm.preferences focus-new-windows'
+    if [ "$(gsettings get $key)" != "'strict'" ]; then
+        gsettings set $key 'strict'
+        echo "Changed focus-new-windows to 'strict'."
+        echo "Undo with: gsettings set $key 'smart'"
+    fi
 }
 
 check_xdotool() {
@@ -95,7 +123,7 @@ add_shortcuts() {
     list=$(gsettings get $base custom-keybindings)
     local id name cmd key
     for spec in "opensky-start|Opensky start|$BIN_DIR/opensky-launch|$START_KEY" \
-                "opensky-stop|Opensky stop|$APP_DIR/$APPIMAGE --stop|$STOP_KEY"; do
+                "opensky-stop|Opensky stop|$APP_LINK --stop|$STOP_KEY"; do
         IFS='|' read -r id name cmd key <<<"$spec"
         local p="$path/$id/"
         local schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$p"
@@ -112,8 +140,10 @@ add_shortcuts() {
 }
 
 install_appimage
+install_icon
 check_xdotool
 setup_whisper
 install_files
 add_shortcuts
+set_focus_mode
 echo "Done. Start with: opensky-launch"
