@@ -30,6 +30,14 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 START_KEY='<Super><Alt>o'
 STOP_KEY='<Super><Alt>x'
 
+TMP=
+trap '[ -z "$TMP" ] || rm -rf "$TMP"' EXIT
+
+if ! grep -qx 'ID=pop' /etc/os-release 2>/dev/null; then
+    echo "ERROR: this script is for pop-os only." >&2
+    exit 1
+fi
+
 check_sha() {
     echo "$SHA256  $1" | sha256sum --check --status
 }
@@ -40,9 +48,8 @@ install_appimage() {
         echo "AppImage already installed."
         return
     fi
-    local tmp
-    tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' RETURN
+    TMP=$(mktemp -d)
+    local tmp=$TMP
     curl -fL --proto '=https' -o "$tmp/$APPIMAGE" "$URL"
     if ! check_sha "$tmp/$APPIMAGE"; then
         echo "ERROR: SHA-256 of the AppImage does not match the pinned value." >&2

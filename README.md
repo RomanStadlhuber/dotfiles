@@ -74,6 +74,8 @@ Manual steps in Opensky:
 3. Click **Refresh**. Check for **Whisper ready**.
 4. Quit Opensky from the tray. This also stops Whisper.
 
+Check that Whisper listens on loopback only. While it runs, `ss -ltn | grep 8178` must show `127.0.0.1:8178`.
+
 Update Opensky by hand after a look at the release diff.
 
 ## Font (optional)
