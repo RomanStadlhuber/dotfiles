@@ -1,0 +1,12 @@
+[Unit]
+Description=Local Whisper server for Opensky (on demand)
+
+# No [Install] section: this unit never starts on login.
+# opensky-launch starts and stops it.
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/opt/monstarx-studio
+# Node comes from nvm, which systemd does not load.
+ExecStart=/usr/bin/env bash -c '. "$HOME/.nvm/nvm.sh" && exec npm run opensky -- whisper'
+Restart=no

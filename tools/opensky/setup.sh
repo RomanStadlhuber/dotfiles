@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+#
+# Manual, repeat-safe setup of the Opensky desktop agent on pop-os.
+# chezmoi does not run this script. Run it by hand:  tools/opensky/setup.sh
+#
+# What it does:
+#   1. downloads the Opensky AppImage and checks a pinned SHA-256
+#   2. installs it to ~/.local/opt/opensky/
+#   3. checks that xdotool is installed
+#   4. clones monstarx-studio and builds the local Whisper helper (CPU)
+#   5. installs the launcher, the systemd user unit and the .desktop file
+#   6. adds two GNOME shortcuts (start and stop)
+#
+set -euo pipefail
+
+VERSION=0.7.0
+APPIMAGE=Opensky-${VERSION}-linux-x64.AppImage
+URL=https://github.com/saadkamal/opensky/releases/download/v${VERSION}/${APPIMAGE}
+SHA256=c256ddfea8c42f6ec11ce553a9e5508a70a639fad6c58afbd55003fdaf0cd949
+
+OPT=$HOME/.local/opt
+APP_DIR=$OPT/opensky
+MONSTARX_DIR=$OPT/monstarx-studio
+BIN_DIR=$HOME/.local/bin
+UNIT_DIR=$HOME/.config/systemd/user
+DESKTOP_DIR=$HOME/.local/share/applications
+HERE=$(cd "$(dirname "$0")" && pwd)
+
+# Shortcut keys. Change them here if they clash.
+START_KEY='<Super><Alt>o'
+STOP_KEY='<Super><Alt>x'
+
+check_sha() {
+    echo "$SHA256  $1" | sha256sum --check --status
+}
+
+install_appimage() {
+    mkdir -p "$APP_DIR"
+    if [ -f "$APP_DIR/$APPIMAGE" ] && check_sha "$APP_DIR/$APPIMAGE"; then
+        echo "AppImage already installed."
+        return
+    fi
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+    curl -fL --proto '=https' -o "$tmp/$APPIMAGE" "$URL"
+    if ! check_sha "$tmp/$APPIMAGE"; then
+        echo "ERROR: SHA-256 of the AppImage does not match the pinned value." >&2
+        return 1
+    fi
+    install -m 755 "$tmp/$APPIMAGE" "$APP_DIR/$APPIMAGE"
+    echo "AppImage installed."
+}
+
+check_xdotool() {
+    command -v xdotool >/dev/null || {
+        echo "ERROR: xdotool is missing. Run: sudo apt install xdotool" >&2
+        return 1
+    }
+}
+
+setup_whisper() {
+    if [ ! -d "$MONSTARX_DIR/.git" ]; then
+        git clone https://github.com/saadkamal/monstarx-studio "$MONSTARX_DIR"
+    fi
+    # Node comes from nvm. No npm install is necessary.
+    # shellcheck disable=SC1091
+    [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+    command -v npm >/dev/null || { echo "ERROR: npm not found." >&2; return 1; }
+    (cd "$MONSTARX_DIR" && npm run setup:opensky -- whisper)
+}
+
+install_files() {
+    mkdir -p "$BIN_DIR" "$UNIT_DIR" "$DESKTOP_DIR"
+    install -m 755 "$HERE/opensky-launch" "$BIN_DIR/opensky-launch"
+    install -m 644 "$HERE/opensky-whisper.service" "$UNIT_DIR/opensky-whisper.service"
+    # Use the full path: ~/.local/bin may not be on the session PATH.
+    sed "s|^Exec=.*|Exec=$BIN_DIR/opensky-launch|" "$HERE/opensky.desktop" \
+        >"$DESKTOP_DIR/opensky.desktop"
+    systemctl --user daemon-reload
+}
+
+add_shortcuts() {
+    command -v gsettings >/dev/null || { echo "gsettings missing: add shortcuts by hand."; return; }
+    local base=org.gnome.settings-daemon.plugins.media-keys
+    local path=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+    local list
+    list=$(gsettings get $base custom-keybindings)
+    local id name cmd key
+    for spec in "opensky-start|Opensky start|$BIN_DIR/opensky-launch|$START_KEY" \
+                "opensky-stop|Opensky stop|$APP_DIR/$APPIMAGE --stop|$STOP_KEY"; do
+        IFS='|' read -r id name cmd key <<<"$spec"
+        local p="$path/$id/"
+        local schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$p"
+        gsettings set "$schema" name "$name"
+        gsettings set "$schema" command "$cmd"
+        gsettings set "$schema" binding "$key"
+        case "$list" in
+            *"'$p'"*) ;;
+            "@as []"|"[]") list="['$p']" ;;
+            *) list="${list%]}, '$p']" ;;
+        esac
+    done
+    gsettings set $base custom-keybindings "$list"
+}
+
+install_appimage
+check_xdotool
+setup_whisper
+install_files
+add_shortcuts
+echo "Done. Start with: opensky-launch"

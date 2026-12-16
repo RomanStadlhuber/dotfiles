@@ -55,6 +55,27 @@ Update with `chezmoi update`.
 > **Note:** The chezmoi path needs `XDG_CONFIG_HOME` unset or set to `~/.config`.
 > The symlink always goes to `~/.config/nvim`, but `setup.sh` reads `$XDG_CONFIG_HOME/nvim`.
 
+## Opensky (optional, pop-os only)
+
+`tools/opensky/setup.sh` sets up the Opensky desktop agent with a local Whisper server.
+chezmoi does not run it. Run it by hand. It is safe to run again.
+It checks the AppImage against a pinned SHA-256 and refuses a different file.
+
+It installs `opensky-launch`, the `opensky-whisper.service` user unit, a `.desktop` file and two GNOME shortcuts.
+Super+Alt+O starts Opensky. Super+Alt+X stops the session and hides the bar.
+Whisper never starts on login. The launcher starts it and stops it when Opensky quits.
+
+Manual steps in Opensky:
+
+1. Open Settings → Connection → OpenAI-compatible API.
+   Enter the base URL, a model ID with image and tool-call support, and the key.
+   Opensky stores the key encrypted with Electron `safeStorage`.
+2. Leave **Start at login** off, **automatic updates** off, and review mode on **all**.
+3. Click **Refresh**. Check for **Whisper ready**.
+4. Quit Opensky from the tray. This also stops Whisper.
+
+Update Opensky by hand after a look at the release diff.
+
 ## Font (optional)
 
 Icons need a Nerd Font on the machine that runs the terminal.

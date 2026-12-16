@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Opensky
+Comment=Desktop agent with local Whisper
+Exec=opensky-launch
+Terminal=false
+Categories=Utility;
