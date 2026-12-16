@@ -2,6 +2,7 @@
 #
 # Manual, repeat-safe setup of the Opensky desktop agent on pop-os.
 # chezmoi does not run this script. Run it by hand:  tools/opensky/setup.sh
+# Option: --rebuild-whisper forces the Whisper build (for example after a switch to --small).
 #
 # What it does:
 #   1. downloads the Opensky AppImage and checks a pinned SHA-256
@@ -35,6 +36,18 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # Shortcut keys. Change them here if they clash.
 START_KEY='<Super><Alt>o'
 STOP_KEY='<Super><Alt>x'
+
+usage() {
+    echo "Usage: $0 [--rebuild-whisper]" >&2
+}
+
+REBUILD_WHISPER=0
+for arg in "$@"; do
+    case "$arg" in
+        --rebuild-whisper) REBUILD_WHISPER=1 ;;
+        *) usage; exit 2 ;;
+    esac
+done
 
 TMP=
 trap '[ -z "$TMP" ] || rm -rf "$TMP"' EXIT
@@ -95,6 +108,12 @@ check_xdotool() {
 }
 
 setup_whisper() {
+    local wdir=$HOME/.monstarx-studio/opensky/whisper-v1 model=ggml-base.bin
+    [ -e "$wdir/use-small" ] && model=ggml-small.bin
+    if [ "$REBUILD_WHISPER" = 0 ] && [ -e "$wdir/whisper-server" ] && [ -e "$wdir/models/$model" ]; then
+        echo "Whisper already built."
+        return
+    fi
     if [ ! -d "$MONSTARX_DIR/.git" ]; then
         git clone https://github.com/saadkamal/monstarx-studio "$MONSTARX_DIR"
     fi

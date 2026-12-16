@@ -60,6 +60,7 @@ Update with `chezmoi update`.
 `tools/opensky/setup.sh` sets up the Opensky desktop agent with a local Whisper server.
 chezmoi does not run it. Run it by hand. It is safe to run again.
 It checks the AppImage against a pinned SHA-256 and refuses a different file.
+It skips the Whisper build when it exists. Use `--rebuild-whisper` to force the build, for example after a switch to `--small`.
 
 It installs `opensky-launch`, the `opensky-whisper.service` user unit, a `.desktop` file and two GNOME shortcuts.
 Super+Alt+O starts Opensky. Super+Alt+X stops the session and hides the bar.
